@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String?
+  email     String   @unique
+  password  String?
+  role      Role     @default(CANDIDATE)
+  createdAt DateTime @default(now())
+  plan      subscriptionPlan @default(FREE)
+  trialEndsAt DateTime?
+  candidates Candidate[]
+  interviewers Interviewer[]
+}
+
+model Candidate {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  resumeUrl String?
+  atsScore  Int?
+  level     Int      @default(1)
+  plan      subscriptionPlan @default(FREE)
+  user       User        @relation(fields: [userId], references: [id])
+  interviews Interview[]
+}
+
+model Interviewer {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  company   String
+  user       User        @relation(fields: [userId], references: [id])
+  interviews Interview[]
+}
+
+model Interview {
+  id            String           @id @default(uuid())
+  candidateId   String
+  interviewerId String
+
+  status        InterviewStatus  @default(PENDING)
+  scheduledAt   DateTime?
+  createdAt     DateTime         @default(now())
+
+  candidate     Candidate   @relation(fields: [candidateId], references: [id])
+  interviewer   Interviewer @relation(fields: [interviewerId], references: [id])
+}
+
+enum Role {
+  CANDIDATE
+  INTERVIEWER
+  ADMIN
+}
+
+enum InterviewStatus {
+  PENDING
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  REJECTED
+}
+
+enum subscriptionPlan {
+  FREE
+  PRO
+}
